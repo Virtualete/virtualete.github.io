@@ -257,9 +257,19 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
     const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
     return { item: parts[0] || "", page: parts[1] || "", anchor: parts[2] || "" };
   }
+  // Una entrada con soloAdmin (la plataforma de enemigos) no sale en el índice a quien ha entrado con otra cuenta de Google en los
+  // atlas; sí sale sin sesión, y la propia entrada pide entrar. Es ocultación en el índice: lo que protege sus datos son las reglas
+  // de Firestore, que solo dejan leer y escribir a la cuenta de la dirección.
+  const ADMIN_HASH = "bb74a0850a1bed1b990942d52133be96aa5857adb0fb0726be9adbeaabae14fa";
+  function seVe(it) {
+    if (!it.soloAdmin) return true;
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem("atlas2-synapse-sesion") || "null"); } catch (_) { s = null; }
+    return !s || !s.correoHash || s.correoHash === ADMIN_HASH;
+  }
   function hub() {
     app.innerHTML = '<main class="page"><h1>' + esc(manifest.site) + '</h1><div class="hub">' +
-      manifest.items.map(it => '<a href="#/' + esc(it.id) + '"><b>' + esc(it.title) + '</b><p class="muted small">' + esc(it.date) + '</p><p>' + esc(it.desc) + "</p></a>").join("") + "</div></main>";
+      manifest.items.filter(seVe).map(it => '<a href="#/' + esc(it.id) + '"><b>' + esc(it.title) + '</b><p class="muted small">' + esc(it.date) + '</p><p>' + esc(it.desc) + "</p></a>").join("") + "</div></main>";
   }
   async function itemPage(it, pageId, anchor) {
     document.body.style.overflow = "";
